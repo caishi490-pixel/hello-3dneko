@@ -115,6 +115,26 @@ python run_pipeline.py cloth-rig --body "<rigged_body.glb>" --garment "<garment.
 python run_pipeline.py cloth-audit --asset "<layered.blend>" --layer-pair "Coat:Shirt" --layer-pair "Shirt:Body" --out-json projects/cloth_audit.json
 ```
 
+## 面部表情系统 (`face-expressions`)
+
+数据驱动的角色面部表情工作流（支持左右独立眨眼 `BlinkL/R`、立体睫毛自适应早期压平 `LashFlattenL/R`、抬眉/皱眉、微笑/压嘴角及 `A/O/E` 口型）。安装可选依赖：`python -m pip install -e ".[face]"`；完整制作规范见 [面部表情制作与验收 SOP](../skills/hello-3dneko-pipeline/references/face-expressions-sop.md) 与 [地标契约](../templates/face_expressions/landmark_contract.md)。
+
+```shell
+# 1. 多角度无光照采图、相机标定与初始地标草稿
+python run_pipeline.py face-expressions prepare --input "<character.glb>" --work projects/face_demo
+
+# 2. 导出逐眼参考图 / 离线二维眨眼图集打样（无需启动 Blender）
+python run_pipeline.py face-expressions study sheet --prepared projects/face_demo/prepare_<id> --out projects/face_demo/draw01
+python run_pipeline.py face-expressions study proof --prepared projects/face_demo/prepare_<id> --landmarks projects/face_demo/draw01/face_landmarks.json --out projects/face_demo/proof01
+
+# 3. 烘焙 8x8 表情图集、薄板+19模型C2眼睑先验求解、装配相对形态键并跑完几何/像素/斜侧三图验收
+python run_pipeline.py face-expressions build --input "<character.glb>" --work projects/face_demo --landmarks projects/face_demo/draw01/face_landmarks.json
+
+# 4. 登记人工/视觉复核通过，或在不重建网格的前提下单独替换单眼闭眼画稿
+python run_pipeline.py face-expressions build --input "<character.glb>" --work projects/face_demo --landmarks projects/face_demo/draw01/face_landmarks.json --visual-review projects/face_demo/visual_review.json
+python run_pipeline.py face-expressions patch-eyes --input projects/face_demo/build_<id>/expressions.blend --previous projects/face_demo/proof01 --proof projects/face_demo/proof02 --side R --out projects/face_demo/expressions_v2.blend
+```
+
 ## 硬表面 GRE
 
 `gre/` 是与角色管线并列的独立硬表面精修子包。批跑入口是 `python -m gre.pipeline`，不通过 `run_pipeline.py` 调用。各阶段的验收与回滚见 [GRE 使用说明](../gre/README.md)。

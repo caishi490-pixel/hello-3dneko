@@ -27,6 +27,7 @@ Issues = "https://github.com/caishi490-pixel/hello-3dneko/issues"
 
 [project.optional-dependencies]
 gre = ["numpy>=1.24"]
+face = ["numpy>=1.24", "scipy>=1.11", "opencv-python-headless>=4.8"]
 
 [project.scripts]
 hello-3dneko = "run_pipeline:main"

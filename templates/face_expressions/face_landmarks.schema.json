@@ -1,0 +1,527 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Face landmark observations",
+  "type": "object",
+  "required": [
+    "version",
+    "calibration_id",
+    "projection",
+    "coordinates",
+    "eyes",
+    "mouth",
+    "anchors",
+    "protected",
+    "samples",
+    "colors",
+    "review"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "review": {
+            "properties": {
+              "accepted": {
+                "const": true
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "materials"
+        ],
+        "properties": {
+          "materials": {
+            "minProperties": 1
+          },
+          "eyes": {
+            "properties": {
+              "L": {
+                "$ref": "#/$defs/survey"
+              },
+              "R": {
+                "$ref": "#/$defs/survey"
+              }
+            }
+          },
+          "mouth": {
+            "$ref": "#/$defs/survey"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "polygon": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "$ref": "#/$defs/point"
+      }
+    },
+    "endpoint": {
+      "type": "object",
+      "required": [
+        "node",
+        "socket"
+      ],
+      "properties": {
+        "node": {
+          "type": "string",
+          "minLength": 1
+        },
+        "socket": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "material": {
+      "type": "object",
+      "required": [
+        "layers",
+        "albedo_inputs",
+        "eye_effects"
+      ],
+      "properties": {
+        "layers": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "BlinkL",
+              "BlinkR",
+              "Mouth",
+              "Round"
+            ]
+          }
+        },
+        "albedo_inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/endpoint"
+          }
+        },
+        "eye_effects": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/endpoint"
+              },
+              {
+                "oneOf": [
+                  {
+                    "required": [
+                      "covered_value"
+                    ],
+                    "properties": {
+                      "covered_value": {
+                        "type": "number"
+                      }
+                    }
+                  },
+                  {
+                    "required": [
+                      "skin_source"
+                    ],
+                    "properties": {
+                      "skin_source": {
+                        "$ref": "#/$defs/endpoint"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    "survey": {
+      "type": "object",
+      "required": [
+        "cleanup_polygon",
+        "cleanup_feather",
+        "skin_regions"
+      ],
+      "properties": {
+        "cleanup_polygon": {
+          "$ref": "#/$defs/polygon"
+        },
+        "cleanup_feather": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "skin_regions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/polygon"
+          }
+        }
+      }
+    },
+    "point": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "curve": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/point"
+      },
+      "minItems": 5
+    },
+    "matrix": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 4,
+        "items": {
+          "type": "number"
+        }
+      }
+    },
+    "eyeGeometry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "lid_apron_eye_width": {"type":"number","minimum":0},
+        "lid_stiffness_eye_width": {"type":"number","minimum":0},
+        "lid_prior_scale": {"type":"number","minimum":0},
+        "lid_clean_relief_eye_width": {"type":"number","minimum":0},
+        "lid_clean_depth_eye_width": {"type":"number","minimum":0},
+        "lash_filter_eye_width": {"type":"number","exclusiveMinimum":0},
+        "lid_smoothing_xy_enabled": {"type":"boolean","default":true},
+        "lid_smoothing_z_enabled": {"type":"boolean","default":true},
+        "lash_detection_eye_width": {"type":"number","minimum":0},
+        "depth_regions": {"type":"array","minItems":1,"items":{"$ref":"#/$defs/polygon"}},
+        "deform_polygon": {"$ref":"#/$defs/polygon"},
+        "fixed_regions": {"type":"array","minItems":0,"items":{"$ref":"#/$defs/polygon"}},
+        "lid_drop_eye_height": {"type":"number"},
+        "flatten_strength": {"type":"number","minimum":0,"maximum":1},
+        "max_depth_eye_width": {"type":"number","minimum":0},
+        "max_lateral_eye_width": {"type":"number","minimum":0},
+        "edge_feather_eye_width": {"type":"number","minimum":0}
+      }
+    },
+    "rigOverrides": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "lid_apron_eye_width": {"type":"number","minimum":0},
+        "lid_stiffness_eye_width": {"type":"number","minimum":0},
+        "lid_prior_scale": {"type":"number","minimum":0},
+        "lid_clean_relief_eye_width": {"type":"number","minimum":0},
+        "lid_clean_depth_eye_width": {"type":"number","minimum":0},
+        "lash_filter_eye_width": {"type":"number","exclusiveMinimum":0},
+        "lid_smoothing_xy_enabled": {"type":"boolean","default":true},
+        "lid_smoothing_z_enabled": {"type":"boolean","default":true},
+        "lash_detection_eye_width": {"type":"number","minimum":0},
+        "brow_up_eye_height": {"type":"number","minimum":0},
+        "brow_in_eye_height": {"type":"number","minimum":0},
+        "brow_in_x_eye_width": {"type":"number","minimum":0},
+        "frown_drop_mouth_width": {"type":"number","minimum":0},
+        "lip_wide_stretch": {"type":"number","minimum":0},
+        "lip_round_forward": {"type":"number","minimum":0}
+      }
+    },
+    "mouthPose": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "upper": {"type":"array","minItems":3,"items":{"$ref":"#/$defs/point"}},
+        "lower": {"type":"array","minItems":3,"items":{"$ref":"#/$defs/point"}},
+        "forward": {"type":"number"}
+      },
+      "required": ["upper","lower"]
+    },
+    "mouthPoses": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "A": {"$ref":"#/$defs/mouthPose"},
+        "O": {"$ref":"#/$defs/mouthPose"},
+        "E": {"$ref":"#/$defs/mouthPose"}
+      }
+    },
+    "oralBase": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "visible": {"type":"boolean"},
+        "color": {"type":"array","minItems":3,"maxItems":3,"items":{"type":"integer","minimum":0,"maximum":255}},
+        "samples": {"type":"array","minItems":1,"items":{"$ref":"#/$defs/point"}},
+        "outline": {"$ref":"#/$defs/polygon"}
+      },
+      "not": {"required":["color","samples"]}
+    },
+    "oralBand": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "visible": {"type":"boolean"},
+        "color": {"type":"array","minItems":3,"maxItems":3,"items":{"type":"integer","minimum":0,"maximum":255}},
+        "samples": {"type":"array","minItems":1,"items":{"$ref":"#/$defs/point"}},
+        "outline": {"$ref":"#/$defs/polygon"},
+        "band": {"type":"number","minimum":0,"maximum":1}
+      },
+      "not": {"required":["color","samples"]}
+    },
+    "mouthInterior": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cavity": {"$ref":"#/$defs/oralBase"},
+        "teeth": {"$ref":"#/$defs/oralBand"},
+        "tongue": {"$ref":"#/$defs/oralBand"}
+      }
+    },
+    "closedInk": {
+      "type": "object",
+      "required": ["trace", "half_width", "lashes", "length", "pin_from", "thickness", "reviewed", "trace_note"],
+      "properties": {
+        "trace": {"type": "array", "items": {"$ref": "#/$defs/point"}},
+        "half_width": {"type": "array", "items": {"$ref": "#/$defs/point"}},
+        "lashes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["root", "tip", "rise", "breadth"],
+            "properties": {
+              "root": {"type": "number", "minimum": 0, "maximum": 1},
+              "tip": {"type": "number", "minimum": -0.35, "maximum": 1.35},
+              "rise": {"type": "number", "minimum": -2, "maximum": 2, "not": {"const": 0}},
+              "breadth": {"type": "number", "exclusiveMinimum": 0, "maximum": 1}
+            }
+          }
+        },
+        "length": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+        "pin_from": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+        "thickness": {"type": "number", "exclusiveMinimum": 0, "maximum": 8},
+        "trace_note": {"type": "string"},
+        "reviewed": {"type": "boolean"}
+      },
+      "if": {"properties": {"reviewed": {"const": true}}},
+      "then": {"properties": {"trace": {"$ref": "#/$defs/curve"}, "half_width": {"minItems": 3}, "trace_note": {"minLength": 1}}}
+    },
+    "eye": {
+      "type": "object",
+      "required": [
+        "upper",
+        "lower",
+        "brow"
+      ],
+      "properties": {
+        "closed_ink": {"$ref": "#/$defs/closedInk"},
+        "upper": {
+          "$ref": "#/$defs/curve"
+        },
+        "lower": {
+          "$ref": "#/$defs/curve"
+        },
+        "brow": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/point"
+          },
+          "minItems": 2
+        },
+        "audit_x_range": {"$ref":"#/$defs/point", "description":"Normalized screen-left to screen-right interval; t0 must be less than t1."},
+        "geometry": {"$ref":"#/$defs/eyeGeometry"},
+        "cleanup_polygon": {"oneOf": [{"$ref":"#/$defs/polygon"}, {"type":"array","maxItems":0}]},
+        "clear_samples": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/point"
+          }
+        }
+      }
+    }
+  },
+  "properties": {
+    "rig_overrides": {"$ref":"#/$defs/rigOverrides"},
+    "materials": {"type": "object", "additionalProperties": {"$ref": "#/$defs/material"}},
+    "version": {
+      "const": 1
+    },
+    "calibration_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "projection": {
+      "type": "object",
+      "required": [
+        "world_to_chart",
+        "chart_to_world",
+        "resolution"
+      ],
+      "properties": {
+        "world_to_chart": {
+          "$ref": "#/$defs/matrix"
+        },
+        "chart_to_world": {
+          "$ref": "#/$defs/matrix"
+        },
+        "resolution": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "coordinates": {
+      "const": "normalized_top_left_anatomical_L_is_screen_right"
+    },
+    "eyes": {
+      "type": "object",
+      "required": [
+        "L",
+        "R"
+      ],
+      "properties": {
+        "L": {
+          "$ref": "#/$defs/eye"
+        },
+        "R": {
+          "$ref": "#/$defs/eye"
+        }
+      }
+    },
+    "mouth": {
+      "type": "object",
+      "required": [
+        "upper",
+        "lower",
+        "seam"
+      ],
+      "properties": {
+        "upper": {
+          "$ref": "#/$defs/curve"
+        },
+        "lower": {
+          "$ref": "#/$defs/curve"
+        },
+        "poses": {"$ref":"#/$defs/mouthPoses"},
+        "interior": {"$ref":"#/$defs/mouthInterior"},
+        "seam": {
+          "$ref": "#/$defs/curve"
+        }
+      }
+    },
+    "anchors": {
+      "type": "object",
+      "required": [
+        "nose_tip",
+        "chin"
+      ],
+      "properties": {
+        "nose_tip": {
+          "$ref": "#/$defs/point"
+        },
+        "chin": {
+          "$ref": "#/$defs/point"
+        }
+      }
+    },
+    "protected": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "geometry",
+          "polygon"
+        ],
+        "if": {"required":["objects"]},
+        "then": {"properties":{"geometry":{"const":"freeze"}}},
+        "properties": {
+          "name": {"type":"string", "minLength":1},
+          "geometry": {"enum":["paint_only","freeze"]},
+          "objects": {"type":"array","minItems":1,"uniqueItems":true,"items":{"type":"string","minLength":1}},
+          "polygon": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/point"
+            },
+            "minItems": 3
+          }
+        }
+      }
+    },
+    "samples": {
+      "type": "object",
+      "required": [
+        "skin_L",
+        "skin_R",
+        "lash_L",
+        "lash_R",
+        "skin_mouth",
+        "lip"
+      ],
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/point"
+        },
+        "minItems": 1
+      }
+    },
+    "colors": {
+      "type": "object",
+      "required": [
+        "skin_L",
+        "skin_R",
+        "lash_L",
+        "lash_R",
+        "skin_mouth",
+        "lip"
+      ],
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 3,
+        "maxItems": 3,
+        "items": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        }
+      }
+    },
+    "review": {
+      "type": "object",
+      "required": [
+        "accepted",
+        "front_confirmed",
+        "method",
+        "notes"
+      ],
+      "properties": {
+        "accepted": {
+          "type": "boolean"
+        },
+        "front_confirmed": {
+          "type": "boolean"
+        },
+        "method": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

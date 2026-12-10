@@ -27,7 +27,7 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Install package and GRE math dependencies
-        run: python -m pip install -e '.[gre]'
+      - name: Install package, GRE math, and Face Expressions dependencies
+        run: python -m pip install -e '.[gre,face]'
       - name: Run offline unit tests and hygiene/licensing gates
         run: python -m unittest discover -s tests -p "test_*.py" -v

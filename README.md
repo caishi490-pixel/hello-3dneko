@@ -107,9 +107,10 @@ Blender 不在 `PATH` 时，见 [路径设置和离线测试](docs/CLI_REFERENCE
 | **服装拟合、谐波权重求解、极限压测与多层穿透审计** | `cloth-rig` / `cloth-audit` | **已开源 · 已实机验证**（拉普拉斯谐波场 + Lipschitz 梯度松弛 + 5 点跨膜弦细分 + `cloth-audit` 多层 BVH 穿模量化审计） |
 | **视觉点选删面、外科直切与状态化修模工作台** | `visual-cull` / `surgeon` | **已开源 · 已实机验证**（10×10 网格 Face-ID 射线 + 亚像素清扫 + `bisect_plane` 笔直外科直切 + 三联图白模红警内壁/暗底线框 + 快照 `undo`） |
 | **双科 Agent 练手场与自动阅卷器** | `python run_pipeline.py dojo` | **已开源 · 双科 `100/100` 通关验证**（`--exam surgery` 外科删面 + `--exam retopo_500k` 高模四边面重拓扑，纯程序化 0 版权依赖） |
+| **数据驱动面部表情系统（眨眼/眉嘴/A-O-E）** | `python run_pipeline.py face-expressions` | **已开源 · 已实机验证**（`prepare -> study -> build -> patch-eyes`；主进程 8×8=64 格 RGBA 绘色与眼睑遮挡图集 + 外圈肤色锚定与上睑暖色传递 + 中性薄板去睫毛与 19 模型 C2 五次光滑穹顶先验；Blender 独立子进程虚拟焊合装配 12 个形态键与可选 `LashFlatten` + 眉/颊/颞/±29° 剪影/睫毛残高/虚焊裂隙全自动验收） |
 | **跨任务经验回读与 7 项实验账本** | `knowledge_recall.py` / `experiments` | **已开源 · 读写闭环验证**（启动时回读 `learned_recipes.jsonl` 与 `failure_lessons.jsonl` 动态重排策略先验） |
 | **Stage 0~5 端到端角色编排骨架** | `python run_pipeline.py run --dry-run` | **已开源 · 仅完成 Dry-Run 离线烟测**（各核心 3D 子闭环已真机跑通；全自动串联付费外部 CLI 需用户按 BYOK 自配） |
-| **后续大头演进（全角色装配、深度物理骨骼、表情与引擎直出）** | *(后续路线图)* | **持续研发中** |
+| **后续大头演进（全角色装配、深度物理骨骼与引擎直出）** | *(后续路线图)* | **持续研发中** |
 
 ---
 

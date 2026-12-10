@@ -31,6 +31,7 @@ from pipeline.studio_mcp import run_stdio_mcp
 from pipeline.studio_server import run_studio_server
 from pipeline.vrm_spring_bone import inject_vrm_spring_bones, inspect_vrm_spring_bones
 from pipeline.uv_hd_retex import add_parser as add_uv_hd_retex_parser
+from pipeline.face_expressions import add_parser as add_face_expressions_parser
 
 
 def cmd_init(args: argparse.Namespace) -> int:
@@ -760,6 +761,8 @@ def build_parser() -> argparse.ArgumentParser:
         return 0
 
     p_sb.set_defaults(func=_cmd_pack_spring_bone)
+
+    add_face_expressions_parser(sub)
 
     return parser
 

@@ -1,0 +1,184 @@
+{
+  "version": 1,
+  "capture": {
+    "resolution": 960,
+    "padding": 1.09,
+    "azimuths": 8,
+    "up": [
+      0,
+      0,
+      1
+    ],
+    "upper_body_fraction": 0.25,
+    "whole_body_aspect": 2.1,
+    "head_names": [
+      "head",
+      "face",
+      "\u9854",
+      "\u982d",
+      "\u5934"
+    ],
+    "detail_names": [
+      "lash",
+      "eye",
+      "brow",
+      "lip",
+      "teeth",
+      "\u776b",
+      "\u7709",
+      "\u773c"
+    ],
+    "exclude_names": [
+      "camera",
+      "light",
+      "proxy",
+      "collider",
+      "shape",
+      "socket"
+    ],
+    "basecolor_hints": [
+      "albedo",
+      "basecolor",
+      "base color",
+      "paint",
+      "diffuse",
+      "\u9854\u8272"
+    ],
+    "camera_front_hints": [
+      "front",
+      "\u6b63\u9762"
+    ]
+  },
+  "detect": {
+    "eye_search": [
+      0.14,
+      0.24,
+      0.86,
+      0.66
+    ],
+    "min_front_margin": 0.035,
+    "min_pair_score": 0.09
+  },
+  "gates": {
+    "max_outer_skin_motion_eye_width": 0.005,
+    "max_skin_outline_eye_width": 0.005,
+    "max_lash_residual_eye_width": 0.02,
+    "min_eye_span_px": 16,
+    "min_eye_height_px": 3,
+    "min_curve_points": 5,
+    "min_mouth_span_px": 14,
+    "max_eye_level_delta_in_spans": 0.48,
+    "min_eye_spacing_in_spans": 0.24,
+    "max_eye_spacing_in_spans": 3,
+    "min_eye_width_ratio": 0.48,
+    "max_corner_gap_fraction": 0.12,
+    "min_skin_lash_contrast": 0.055,
+    "warn_skin_boundary_delta_srgb8": 4,
+    "closed_contact_range": [
+      0.51,
+      0.72
+    ],
+    "upper_share_range": [
+      0.85,
+      0.90
+    ],
+    "max_contact_error_tile_px": 0.5,
+    "max_ink_length_error": 0.055,
+    "ink_corner_margin": 0.23,
+    "max_ink_trace_error_eye_height": 0.075,
+    "max_neutral_alpha": 0,
+    "min_pose_image_delta": 0.0003,
+    "max_neutral_render_mae": 0.006,
+    "max_wink_crosstalk": 0.28,
+    "min_opaque_fraction": 0.015,
+    "max_missing_texture_fraction": 0.04,
+    "min_cleanup_alpha": 0.88
+  },
+  "style": {
+    "upper_share": 0.9,
+    "upper_lid_tint_strength": 1.0,
+    "contact_down": 0.61,
+    "closed_length": 1.0,
+    "ink_halfwidth_eye_fraction": 0.03,
+    "outer_lashes": [
+      [
+        0.12,
+        -0.065,
+        -0.12
+      ],
+      [
+        0.23,
+        0.035,
+        0.17
+      ],
+      [
+        0.33,
+        0.15,
+        0.18
+      ],
+      [
+        0.44,
+        0.3,
+        0.14
+      ]
+    ],
+    "preserve_inner_from": 0.52,
+
+    "closed_transition": [
+      0.56,
+      0.99
+    ],
+    "eye_pad": [
+      0.14,
+      0.57
+    ],
+    "mouth_pad": [
+      0.16,
+      0.7
+    ],
+    "tile_density": 1.6,
+    "min_tile": 48,
+    "wide_open_share": 0.32,
+    "oral_open_height": 0.36,
+    "round_width": 0.43,
+    "round_height": 0.56,
+    "mouth_inner_paint": {
+      "cavity_lash_mix": 0.63,
+      "tongue_lip_value": 0.82,
+      "tooth_white_mix": 0.45,
+      "tooth_band": 0.13,
+      "tongue_band": 0.35
+    }
+  },
+  "rig": {
+    "lid_smoothing_xy_enabled": true,
+    "lid_smoothing_z_enabled": true,
+    "lid_apron_eye_width": 0.06,
+    "lid_stiffness_eye_width": 0.08,
+    "lid_prior_scale": 1.0,
+    "lid_clean_relief_eye_width": 0.009,
+    "lid_clean_depth_eye_width": 0.05,
+    "lash_filter_eye_width": 0.065,
+    "lash_detection_eye_width": 0.02,
+    "visibility_depth_eye_width": 0.63,
+    "brow_up_eye_height": 0.22,
+    "brow_in_eye_height": 0.154,
+    "brow_in_x_eye_width": 0.032,
+    "frown_drop_mouth_width": 0.065,
+    "lip_wide_stretch": 0.075,
+    "lip_round_forward": 0.013,
+    "smile_raise_mouth_width": 0.065,
+    "smile_widen_mouth_width": 0.04,
+    "lip_round_inset": 0.075,
+    "lip_open_down": 0.06,
+    "edge_feather_eye_width": 0.12,
+    "lid_drop_eye_height": 0.065,
+    "flatten_strength": 0.85,
+    "flatten_eye_depth_limit": null,
+    "protected_feather_eye_width": 0.12,
+    "lid_seam_tolerance_eye_width": 0.00001,
+    "lid_smoothing_iterations": 16,
+    "lid_smoothing_xy_eye_width": 0.0075,
+    "preview_padding": 1.5
+  }
+}

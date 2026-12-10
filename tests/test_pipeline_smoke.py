@@ -184,9 +184,27 @@ class PipelineSmokeTests(unittest.TestCase):
             "topology_inspector.py",
             "topology_toolkit.py",
             "topology_validator.py",
+            "face_expressions/worker.py",
+            "face_expressions/scene.py",
+            "face_expressions/install.py",
+            "face_expressions/verify.py",
+            "face_expressions/eyelid_views.py",
+            "face_expressions/lid_qa.py",
+            "face_expressions/patch_eyes.py",
         ):
             path = REPO_ROOT / "blender_scripts" / script_name
             compile(path.read_text(encoding="utf-8"), str(path), "exec")
+
+    def test_face_expressions_cli_help_without_optional_deps(self) -> None:
+        proc = subprocess.run(
+            [sys.executable, str(REPO_ROOT / "run_pipeline.py"), "face-expressions", "--help"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+        for subcmd in ("prepare", "study", "build", "patch-eyes"):
+            self.assertIn(subcmd, proc.stdout)
 
     def test_closed_loop_retopo_planner_rollback_and_cli_dry_run(self) -> None:
         from pipeline.topology_agent_loop import (
