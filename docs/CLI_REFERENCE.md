@@ -108,6 +108,15 @@ python run_pipeline.py hair-craft --mode polish --input "<hair.glb>" --out proje
 python run_pipeline.py hair-rebuild --json "<strands.json>" --out projects/hair_rebuild_demo --head "<head.glb>"
 ```
 
+**[后颈三束练习](HAIR_TRIO.md) · 从空场景生成并独立重开验收**
+
+```shell
+python run_pipeline.py hair-trio --out projects/hair_trio --preset 78
+python run_pipeline.py hair-trio --out projects/hair_trio_alt --preset 0 --dry-run
+```
+
+`--out` 指向新目录。预设范围为 0–80，默认 78。可用 `--blender` 指定可执行文件。正常执行生成 `trio.blend` 和 `audit.json`，`--dry-run` 只打印两条计划命令。需要导入已有发束时，请使用上方的 `hair-rebuild`。
+
 **服装拟合 + 谐波场权重求解 + 多层服装 BVH 穿透审计**
 
 ```shell

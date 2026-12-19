@@ -10,6 +10,7 @@
   <a href="docs/ROADMAP_V03.md">🗺️ 两条开源路线与 Studio 新特性</a> ｜
   <a href="docs/CAPABILITIES_AND_ENV.md">⚙️ 功能总览 · 环境 · BYOK</a> ｜
   <a href="docs/ARCHIVE_LEGACY.md">📜 v0.1–v0.2 历史成果归档</a> ｜
+  <a href="docs/HAIR_TRIO.md">后颈三束</a> ｜
   <a href="docs/CLI_REFERENCE.md">⌨️ CLI 手册</a>
 </p>
 
@@ -27,6 +28,20 @@ ImageGen 生 UV 刀版图 / 三视图 ──▶ 拆最小单元 100% 纯四边�
 
 - **核心 100% 免费离线**：只需本机 `Python >= 3.10` + `Blender 4.x/5.x`，无需任何第三方 Blender 插件、无需外链 CDN、零隐式 API 费用。
 - **开箱即用的跨机器 Agent 规范**：内置 [AGENTS.md](AGENTS.md) 与 [hello-3dneko-pipeline Skill](skills/hello-3dneko-pipeline/SKILL.md)，默认开启 **UV 高清反投**、**自主调 ImageGen 生成 UV 展开/刀版图** 与 **Studio 实时可视化展示**。
+
+---
+
+## 后颈三束 · 可编辑的 Blender 发束练习
+
+从空场景生成一束分出三个发尖的后发，观察共用分叉点、四边面布线和转头时的让领修正。无需下载角色模型或配置 API 密钥。安装[基础环境](docs/CLI_REFERENCE.md#环境安装与离线测试)后，在仓库根目录运行以下命令，输出目录需为新目录。
+
+```shell
+python run_pipeline.py hair-trio --out projects/hair_trio
+```
+
+打开 `projects/hair_trio/trio.blend`，在第 1 帧用 `Open A` 和 `Open B` 分别展开两支短束。归零后播放 193 帧动作。命令还会用另一个 Blender 进程重开工程，检查网格、UV、调形和测试领圈接触，结果写入 `audit.json`。
+
+[查看 81 个预设的参数、操作步骤与实测范围](docs/HAIR_TRIO.md) · [命令行测试](tests/test_hair_trio.py)
 
 ---
 

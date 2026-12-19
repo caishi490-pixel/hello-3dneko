@@ -20,6 +20,7 @@ from pipeline.config import (
 )
 from pipeline.asset_triage import triage_asset
 from pipeline.glb_postprocess import repair_zero_tangents
+from pipeline.hair_trio import add_hair_trio_parser
 from pipeline.image_tools import audit_uv_atlas
 from pipeline.experiment_ledger import compute_ledger_summary, load_experiments, rebuild_scorecard_markdown
 from pipeline.stages import STAGE_ORDER, run_stage_range
@@ -709,6 +710,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_hr.add_argument("--no-render", action="store_true")
     p_hr.add_argument("--dry-run", action="store_true")
     p_hr.set_defaults(func=cmd_hair_rebuild)
+    add_hair_trio_parser(sub)
 
     p_st = sub.add_parser("studio", help="Launch lightweight local Hello 3DNeko Studio web UI & MCP hub")
     p_st.add_argument("--host", default="127.0.0.1")
