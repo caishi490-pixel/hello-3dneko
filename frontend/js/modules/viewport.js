@@ -9,6 +9,7 @@ import {
   onRender,
   renderAll,
   t,
+  ticketBadgeCls,
   toast,
   ui,
 } from '../core/store.js';
@@ -22,6 +23,43 @@ let loadVersion = 0;
 let stageLoad = null;
 let stageLoadState = 'idle';
 let lastLocalGlb = null;
+const zoomControllers = [];
+
+function bindStageZoom(box, target, pill, isReady) {
+  if (!box || !target) return null;
+  let scale = 1, ox = 50, oy = 50;
+  const apply = (smooth) => {
+    target.style.transition = smooth ? 'transform 0.22s var(--st-ease, ease)' : '';
+    target.style.transformOrigin = `${ox}% ${oy}%`;
+    target.style.transform = scale > 1.01 ? `scale(${scale.toFixed(3)})` : '';
+    if (!pill) return;
+    pill.classList.toggle('hidden', scale <= 1.01 || !isReady());
+    pill.textContent = `${scale.toFixed(1)}× · ${ui.lang === 'en' ? 'Reset' : '还原'}`;
+  };
+  const setOrigin = (e) => {
+    const r = target.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    ox = Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100));
+    oy = Math.max(0, Math.min(100, ((e.clientY - r.top) / r.height) * 100));
+  };
+  box.addEventListener('wheel', (e) => {
+    if (!isReady()) return;
+    e.preventDefault();
+    if (scale <= 1.01) setOrigin(e);
+    scale = Math.max(1, Math.min(3, scale - e.deltaY * 0.0014));
+    if (scale <= 1.02) { scale = 1; ox = 50; oy = 50; }
+    apply(false);
+  }, { passive: false });
+  box.addEventListener('dblclick', (e) => {
+    if (!isReady() || ui.pinMode || e.target.closest('button')) return;
+    if (scale > 1.01) { scale = 1; ox = 50; oy = 50; } else { setOrigin(e); scale = 2; }
+    apply(true);
+  });
+  pill?.addEventListener('click', (e) => { e.stopPropagation(); scale = 1; ox = 50; oy = 50; apply(true); });
+  const ctrl = { reset: () => { scale = 1; ox = 50; oy = 50; apply(false); }, sync: () => apply(false) };
+  zoomControllers.push(ctrl);
+  return ctrl;
+}
 
 function ensureWebGL() {
   if (glViewport || glInitFailed) return glViewport;
@@ -57,6 +95,7 @@ function syncStageMesh(S, st) {
     stageKey = key;
     clearViewportMesh();
     stageLoadState = 'idle';
+    zoomControllers.forEach((z) => z.reset());
   }
   if (ui.mode !== 'viewport3d') {
     if (stageLoadState === 'failed') stageLoadState = 'idle';
@@ -105,6 +144,7 @@ function stepView(delta) {
   const keys = availableViews(getStage()?.latest_render);
   if (!keys.length) return;
   ui.liveAngle = keys[(keys.indexOf(ui.liveAngle) + keys.length + delta) % keys.length];
+  zoomControllers[0]?.reset();
   renderAll();
 }
 
@@ -244,17 +284,32 @@ async function downloadCurrentModel(event) {
 export function renderPins() {
   const st = getStage();
   if (!st) return;
+  const tkStatuses = t('ticketStatuses') || {};
   const drawInto = (container) => {
     if (!container) return;
     if (!ui.showPins) { container.innerHTML = ''; return; }
     const visible = pin => container.id === 'live-pins-layer'
       ? pin.pose === ui.liveAngle : !Object.hasOwn(cameras, pin.pose) || pin.pose === 'back';
-    let html = st.tickets.map((tk, idx) => !visible(tk) ? '' : `
-      <div style="position:absolute;left:${escHtml(tk.x)}%;top:${escHtml(tk.y)}%;transform:translate(-50%,-50%)">
-        ${tk.id === ui.focusedTicketId ? '<span class="pin-ripple" style="position:absolute;left:50%;top:50%;width:26px;height:26px;border-radius:999px;border:2px solid var(--ac-vermilion);pointer-events:none"></span>' : ''}
-        <button type="button" data-pinid="${escHtml(tk.id)}" class="pin-dot-btn ${tk.id === ui.focusedTicketId ? 'focused' : ''}" title="${escHtml(tk.part)}: ${escHtml(tk.note)}">${idx + 1}</button>
-      </div>
-    `).join('');
+    let html = st.tickets.map((tk, idx) => {
+      if (!visible(tk)) return '';
+      const focused = tk.id === ui.focusedTicketId;
+      const tkSt = tk.status || 'open';
+      const stLabel = Object.prototype.hasOwnProperty.call(tkStatuses, tkSt) ? tkStatuses[tkSt] : tkSt;
+      const resText = String(tk.resolution == null ? '' : tk.resolution).trim();
+      const bCls = [
+        Number(tk.y) < 30 ? 'is-below' : '',
+        Number(tk.x) > 74 ? 'is-left' : (Number(tk.x) < 26 ? 'is-right' : ''),
+      ].filter(Boolean).join(' ');
+      return `
+      <div class="pin-anchor ${focused ? 'is-focused' : ''}" style="left:${escHtml(tk.x)}%;top:${escHtml(tk.y)}%">
+        ${focused ? '<span class="pin-ripple" style="position:absolute;left:50%;top:50%;width:26px;height:26px;border-radius:999px;border:2px solid var(--ac-vermilion);pointer-events:none"></span>' : ''}
+        <button type="button" data-pinid="${escHtml(tk.id)}" class="pin-dot-btn ${focused ? 'focused' : ''}" title="${escHtml(tk.part)}: ${escHtml(tk.note)}">${idx + 1}</button>
+        ${focused ? `<div class="pin-bubble ${bCls}">
+          <div class="pin-bubble-head"><span class="mono pin-bubble-part">#${idx + 1} · ${escHtml(tk.part)}</span><span class="badge ${ticketBadgeCls(tkSt)}">${escHtml(stLabel)}</span><button type="button" class="pin-bubble-close" data-pinclose="${escHtml(tk.id)}" aria-label="Close">×</button></div>
+          <div class="pin-bubble-note">${escHtml(tk.note)}</div>${resText ? `<div class="pin-bubble-res">${escHtml(t('ticketResolutionPrefix'))}${escHtml(resText)}</div>` : ''}
+        </div>` : ''}
+      </div>`;
+    }).join('');
     if (ui.pendingPin && visible(ui.pendingPin)) {
       html += `<div style="position:absolute;left:${ui.pendingPin.x}%;top:${ui.pendingPin.y}%;transform:translate(-50%,-50%);width:24px;height:24px;background:var(--ac-vermilion);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;border:2px solid #faf8f3">+</div>`;
     }
@@ -262,10 +317,16 @@ export function renderPins() {
     container.querySelectorAll('[data-pinid]').forEach((b) => {
       b.addEventListener('click', (e) => {
         e.stopPropagation();
-        ui.focusedTicketId = b.dataset.pinid;
+        const pid = b.dataset.pinid;
+        ui.focusedTicketId = pid;
         renderAll();
+        requestAnimationFrame(() => document.querySelector(`.ticket-item[data-tid="${CSS.escape(pid)}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
       });
     });
+    container.querySelectorAll('[data-pinclose]').forEach((b) => {
+      b.addEventListener('click', (e) => { e.stopPropagation(); ui.focusedTicketId = null; renderAll(); });
+    });
+    container.querySelectorAll('.pin-bubble').forEach((el) => el.addEventListener('click', (e) => e.stopPropagation()));
   };
   drawInto($('live-pins-layer'));
   drawInto($('v3d-pins-layer'));
@@ -400,6 +461,7 @@ function renderViewport(S, st) {
 
   renderPins();
   render3DChrome();
+  zoomControllers.forEach((z) => z.sync());
 }
 
 export function initViewport() {
@@ -411,7 +473,7 @@ export function initViewport() {
   document.querySelectorAll('.mode-btn').forEach((b) => b.addEventListener('click', () => { ui.mode = b.dataset.mode; renderAll(); }));
   $('live-angle-tabs').addEventListener('click', e => {
     const btn = e.target.closest('[data-ang]');
-    if (btn) { ui.liveAngle = btn.dataset.ang; renderAll(); }
+    if (btn) { ui.liveAngle = btn.dataset.ang; zoomControllers[0]?.reset(); renderAll(); }
   });
   $('live-prev').onclick = () => stepView(-1);
   $('live-next').onclick = () => stepView(1);
@@ -510,7 +572,7 @@ export function initViewport() {
   $('btn-pins-vis')?.addEventListener('click', () => { ui.showPins = !ui.showPins; renderAll(); });
 
   $('live-stage-box')?.addEventListener('click', (e) => {
-    if (!ui.pinMode || e.target.closest('button')) return;
+    if (!ui.pinMode || e.target.closest('button, .pin-bubble')) return;
     const r = $('live-photo').getBoundingClientRect();
     if (!r.width || e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
     openPinComposer(
@@ -519,6 +581,9 @@ export function initViewport() {
       ui.liveAngle,
     );
   });
+
+  bindStageZoom($('live-stage-box'), $('live-photo'), $('live-zoom-pill'), () => !$('live-photo')?.classList.contains('hidden'));
+  bindStageZoom($('ta-stage-frame'), $('ta-main-img'), $('ta-zoom-pill'), () => !$('ta-gallery')?.classList.contains('hidden') && Boolean($('ta-main-img')?.getAttribute('src')));
 
   const v3c = $('v3d-canvas');
   if (v3c) {

@@ -73,7 +73,7 @@ function renderRightRail(S, st) {
           const resText = String(tk.resolution == null ? '' : tk.resolution).trim();
           const doneStyle = tkSt === 'resolved' ? ';opacity:0.78' : '';
           return `
-          <div class="ticket-item ${tk.id === ui.focusedTicketId ? 'focused' : ''}">
+          <div class="ticket-item ${tk.id === ui.focusedTicketId ? 'focused' : ''}" data-tid="${escHtml(tk.id)}">
             <div class="between">
               <label class="row" style="cursor:pointer;min-width:0">
                 <input type="checkbox" data-tchk="${escHtml(tk.id)}" ${tk.checked ? 'checked' : ''} />
@@ -96,19 +96,26 @@ function renderRightRail(S, st) {
     ticketsEl.querySelectorAll('[data-tchk]').forEach((cb) => {
       cb.addEventListener('change', () => StudioAPI.updateTicket(st.id, cb.dataset.tchk, { checked: cb.checked }));
     });
+    const focusTicket = (id) => {
+      const tk = st.tickets.find((x) => x.id === id);
+      if (!tk) return;
+      ui.focusedTicketId = tk.id;
+      ui.showPins = true;
+      ui.targetYaw = tk.yaw || 0;
+      ui.targetPitch = tk.pitch || 10;
+      if (Object.hasOwn(st.latest_render?.urls || {}, tk.pose)) {
+        ui.liveAngle = tk.pose;
+        ui.mode = 'blender_live';
+      }
+      renderAll();
+    };
     ticketsEl.querySelectorAll('[data-tfoc]').forEach((b) => {
-      b.addEventListener('click', () => {
-        const tk = st.tickets.find((x) => x.id === b.dataset.tfoc);
-        if (!tk) return;
-        ui.focusedTicketId = tk.id;
-        ui.showPins = true;
-        ui.targetYaw = tk.yaw || 0;
-        ui.targetPitch = tk.pitch || 10;
-        if (Object.hasOwn(st.latest_render?.urls || {}, tk.pose)) {
-          ui.liveAngle = tk.pose;
-          ui.mode = 'blender_live';
-        }
-        renderAll();
+      b.addEventListener('click', () => focusTicket(b.dataset.tfoc));
+    });
+    ticketsEl.querySelectorAll('[data-tid]').forEach((card) => {
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('button, input, label, a')) return;
+        focusTicket(card.dataset.tid);
       });
     });
     ticketsEl.querySelectorAll('[data-tdel]').forEach((b) => {

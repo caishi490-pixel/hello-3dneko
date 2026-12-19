@@ -1454,7 +1454,29 @@
 }
 
 #studio-view .ac-heat-bar { width: 114px; height: 7px; border-radius: 4px; background: linear-gradient(90deg, #1c3d70, #0f9ead, #f2cc38, #eb7324, #d63b2f); }
-#studio-view .pin-dot-btn { background: linear-gradient(165deg, #f2686c, #d6454b); color: #ffffff; border: 2px solid #faf8ff; border-radius: 50%; width: 24px; height: 24px; font-family: var(--st-mono); font-weight: 700; font-size: 11px; cursor: pointer; box-shadow: 0 4px 12px rgba(214, 69, 75, 0.55); }
+#studio-view .pin-dot-btn { background: linear-gradient(165deg, #f2686c, #d6454b); color: #ffffff; border: 2px solid #faf8ff; border-radius: 50%; width: 24px; height: 24px; font-family: var(--st-mono); font-weight: 700; font-size: 11px; cursor: pointer; box-shadow: 0 4px 12px rgba(214, 69, 75, 0.55); transition: transform 0.18s var(--st-ease), box-shadow 0.18s ease; }
+#studio-view .pin-dot-btn.focused { background: linear-gradient(165deg, #8b94ff, #5b69f5); transform: scale(1.14); box-shadow: 0 0 0 3px rgba(173, 158, 255, 0.35), 0 6px 16px rgba(91, 105, 245, 0.55); }
+#studio-view .pin-anchor { position: absolute; transform: translate(-50%, -50%); }
+#studio-view .pin-anchor.is-focused { z-index: 12; }
+#studio-view .pin-bubble {
+  position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%);
+  width: max-content; min-width: 196px; max-width: 268px; padding: 8px 10px;
+  border-radius: 10px; border: 1px solid var(--st-line-strong);
+  background: rgba(21, 18, 39, 0.94); backdrop-filter: blur(12px);
+  color: var(--st-paper); pointer-events: auto; z-index: 14;
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.14), 0 12px 28px rgba(5, 2, 16, 0.55);
+  animation: st-folio-reveal 0.18s var(--st-ease) both;
+}
+#studio-view .pin-bubble.is-below { bottom: auto; top: calc(100% + 10px); }
+#studio-view .pin-bubble.is-left { left: auto; right: -8px; transform: none; }
+#studio-view .pin-bubble.is-right { left: -8px; transform: none; }
+#studio-view .pin-bubble-head { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+#studio-view .pin-bubble-part { font-size: 11px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+#studio-view .pin-bubble-close { border: none; background: transparent; color: var(--st-muted); cursor: pointer; font-size: 14px; line-height: 1; padding: 0 2px; }
+#studio-view .pin-bubble-close:hover { color: var(--st-paper); }
+#studio-view .pin-bubble-note { font-size: 12px; line-height: 1.45; color: var(--st-paper); word-break: break-word; }
+#studio-view .pin-bubble-res { font-size: 11px; color: var(--st-ok); margin-top: 4px; }
+[data-theme="light"] #studio-view .pin-bubble { background: rgba(255, 255, 255, 0.96); box-shadow: 0 10px 24px rgba(36, 29, 49, 0.18); }
 #studio-view .pin-sheet { position: absolute; left: 14px; right: 14px; bottom: 14px; z-index: 25; background: linear-gradient(155deg, var(--st-panel-2), var(--st-panel)); color: var(--st-paper); border: 1px solid var(--st-line-strong); border-radius: 12px; padding: 12px 14px; box-shadow: inset 0 1px rgba(255, 255, 255, 0.14), 0 18px 42px rgba(5, 2, 16, 0.65); animation: st-folio-reveal 0.28s var(--st-ease) both; }
 
 /* ==========================================================================
@@ -1505,9 +1527,9 @@
 #studio-view .metric-label { font-size: 11px; color: var(--st-dim); }
 #studio-view .metric-val { font-family: var(--st-display); font-size: 14px; font-weight: 600; margin-top: 2px; }
 #studio-view .metric-ref { font-size: 10px; color: var(--st-dim); }
-#studio-view .ticket-item { padding: 9px 10px; background: color-mix(in srgb, var(--st-night), var(--st-panel) 34%); border: 1px solid var(--st-line); border-radius: 8px; display: flex; flex-direction: column; gap: 4px; transition: border-color 0.2s ease, transform 0.2s var(--st-ease); }
+#studio-view .ticket-item { padding: 9px 10px; background: color-mix(in srgb, var(--st-night), var(--st-panel) 34%); border: 1px solid var(--st-line); border-radius: 8px; display: flex; flex-direction: column; gap: 4px; cursor: pointer; transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s var(--st-ease); }
 #studio-view .ticket-item:hover { border-color: var(--st-line-strong); transform: translateY(-1px); }
-#studio-view .ticket-item.focused { border-color: var(--st-err); background: var(--st-err-bg); }
+#studio-view .ticket-item.focused { border-color: var(--st-err); background: var(--st-err-bg); box-shadow: 0 0 0 1px rgba(240, 90, 94, 0.4), 0 6px 18px rgba(240, 90, 94, 0.16); }
 
 /* ==========================================================================
  * 8. NODE GRAPH HARMONIZED WITH PR #32 GLASS & SPRING DEPTH
@@ -2306,3 +2328,12 @@
 #studio-view #live-angle-tabs button:hover { background:#918ddd24; }
 #studio-view #live-angle-tabs button[aria-pressed=true] { border-color:#ab9bff; background:#918ddd32; }
 #live-render-meta { font-size:10px; line-height:1.6; padding:3px 10px 6px; flex:none; overflow-wrap:anywhere; }
+#studio-view .ta-stage-frame { position: relative; overflow: hidden; border-radius: 8px; border: 1px solid var(--border); background: #fff; max-width: 100%; max-height: 460px; }
+#studio-view #ta-main-img { display: block; max-width: 100%; max-height: 460px; object-fit: contain; }
+#studio-view .stage-zoom-pill {
+  position: absolute; right: 10px; bottom: 10px; z-index: 8;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--st-line-strong);
+  background: rgba(21, 18, 39, 0.88); backdrop-filter: blur(8px);
+  color: var(--st-paper); font-family: var(--st-mono); font-size: 11px; font-weight: 600; cursor: pointer;
+}
+[data-theme="light"] #studio-view .stage-zoom-pill { background: rgba(255, 255, 255, 0.92); }

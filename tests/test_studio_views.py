@@ -87,3 +87,20 @@ class StudioViewsTests(unittest.TestCase):
             finally:
                 server.shutdown()
                 server.server_close()
+
+    def test_stage_pin_bubble_ticket_linkage_and_zoom_controls(self):
+        root = Path(__file__).resolve().parent.parent
+        html = (root / "frontend/views/viewport.html").read_text(encoding="utf-8")
+        vp_js = (root / "frontend/js/modules/viewport.js").read_text(encoding="utf-8")
+        rail_js = (root / "frontend/js/modules/right_rail.js").read_text(encoding="utf-8")
+        css = (root / "frontend/css/acetate_studio.css").read_text(encoding="utf-8")
+
+        self.assertIn('id="live-zoom-pill"', html)
+        self.assertIn('id="ta-zoom-pill"', html)
+        self.assertIn("pin-bubble", vp_js)
+        self.assertIn("data-pinclose", vp_js)
+        self.assertIn("bindStageZoom", vp_js)
+        self.assertIn("data-tid", rail_js)
+        self.assertIn('.pin-bubble', css)
+        self.assertIn('[data-theme="light"] #studio-view .pin-bubble', css)
+        self.assertIn('.stage-zoom-pill', css)
