@@ -1,6 +1,6 @@
 # Hello 3DNeko (`hello-3dneko`) · v0.41
 
-> [HelloNeko V0.41 · Windows x64](https://github.com/caishi490-pixel/hello-3dneko/releases/download/v0.41/HelloNeko-V0.41-Windows-x64.exe) · Windows 10/11 x64용 무설치 버전입니다. 로컬 메모리, 접이식 사이드바, GLB 미리보기 및 오프라인 마켓 화면을 제공합니다. 온라인 계정과 채팅은 연결되지 않습니다.
+> [HelloNeko V0.41 · Windows x64](https://github.com/caishi490-pixel/hello-3dneko/releases/download/v0.41/HelloNeko-V0.41-Windows-x64.exe) · Windows 10/11 x64용 무설치 온라인 버전입니다. 로컬 메모리, 접이식 사이드바, GLB 미리보기, 온라인 커뮤니티 계정 및 채팅(api.helloneko.cn)을 제공합니다.
 
 
 <p align="center">

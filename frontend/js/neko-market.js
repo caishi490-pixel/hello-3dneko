@@ -284,9 +284,9 @@ async function api(path,data){
 }
 function display(reg=false,reset=false){
  const profile=!!session.name
- fields.innerHTML='<b>NEKO ID　/　离线版</b><h2 id="authheading">'+(profile?"个人中心":reg?"创建社区账号":reset?"找回密码":"登录社区")+'</h2>'+(profile?
+ fields.innerHTML='<b>NEKO ID　/　东京 · 内测</b><h2 id="authheading">'+(profile?"个人中心":reg?"创建社区账号":reset?"找回密码":"登录社区")+'</h2>'+(profile?
  '<div class="sample"><div class="row"><canvas width="96" height="96" id="portrait" style="border-radius:50%;width:78px;height:78px"></canvas><input hidden type="file" accept="image/png,image/jpeg,image/webp" id="avatarFile"><button id="chooseIcon">选择头像</button><button class="link" id="removeIcon">移除</button></div><small>自动居中裁剪 · 仅上传头像像素，请勿使用真实照片</small><button class="wide" id="saveIcon" disabled>保存头像</button><br><strong id="displayName"></strong><br><span id="mail"></span></div><p>'+(session.verified?'邮箱已验证':'邮箱未验证')+' · 收藏和草稿仅保存在本机</p>'+(session.verified?'':'<form method="dialog" id="verify">'+codeRow()+'<button class="primary wide">验证邮箱</button></form>')+'<p></p><button id="stars" class="wide">我的收藏</button><button id="drafts" class="wide">本地草稿</button><button id="logout" class="primary wide">退出登录</button>':
- '<form id="credentials" method="dialog">'+(reg?'<div class="privacy"><strong>请勿使用 QQ 邮箱注册</strong><br>建议使用不含真实姓名的专用 Gmail 邮箱。请用化名，不要填写真实姓名、手机号、住址或证件号码。<br>注册无需实名。服务器会保存昵称、邮箱和密码哈希，不保存明文密码。</div><label>社区昵称<input placeholder="请使用化名" name="nickname" maxlength="30" required></label>':'')+'<label>邮箱<input type="email" name="email" maxlength="150" autocomplete="username" required></label>'+(reg||reset?codeRow():'')+'<div class="pw"><label>'+(reset?'新密码':'密码')+'<input type="password" name="password" autocomplete="'+(reg||reset?'new':'current')+'-password" minlength="12" maxlength="128" placeholder="至少 12 位" required></label><button type="button" class="link" id="reveal">显示</button></div><button class="primary wide" type="submit">'+(reg?'注册并登录':reset?'重置密码':'登录社区')+'</button></form><button id="switch" class="link">'+(reg||reset?'返回登录':'注册账号')+'</button>'+(reg||reset?'':'<button id="forgot" class="link" style="float:right">忘记密码？</button>')+'<small class="note">'+(reg||reset?'验证码由 noreply@helloneko.cn 发送，10 分钟内有效。':'在线账号服务未连接。')+'</small>')+'<p role="alert" id="notice"></p>'
+ '<form id="credentials" method="dialog">'+(reg?'<div class="privacy"><strong>请勿使用 QQ 邮箱注册</strong><br>建议使用不含真实姓名的专用 Gmail 邮箱。请用化名，不要填写真实姓名、手机号、住址或证件号码。<br>注册无需实名。服务器会保存昵称、邮箱和密码哈希，不保存明文密码。</div><label>社区昵称<input placeholder="请使用化名" name="nickname" maxlength="30" required></label>':'')+'<label>邮箱<input type="email" name="email" maxlength="150" autocomplete="username" required></label>'+(reg||reset?codeRow():'')+'<div class="pw"><label>'+(reset?'新密码':'密码')+'<input type="password" name="password" autocomplete="'+(reg||reset?'new':'current')+'-password" minlength="12" maxlength="128" placeholder="至少 12 位" required></label><button type="button" class="link" id="reveal">显示</button></div><button class="primary wide" type="submit">'+(reg?'注册并登录':reset?'重置密码':'登录社区')+'</button></form><button id="switch" class="link">'+(reg||reset?'返回登录':'注册账号')+'</button>'+(reg||reset?'':'<button id="forgot" class="link" style="float:right">忘记密码？</button>')+'<small class="note">'+(reg||reset?'验证码由 noreply@helloneko.cn 发送，10 分钟内有效。':'账号数据保存在东京实例。')+'</small>')+'<p role="alert" id="notice"></p>'
  if(!account.open)account.showModal()
  async function send(action,data){
  const notice=$("#notice")
@@ -321,12 +321,7 @@ function display(reg=false,reset=false){
  }
 }
 account.onclose=()=>fields.replaceChildren()
-// The public portable build never sends credentials to a local development service.
-function offlineInfo(){
- modal("社区服务尚未开放","<p>这是 V0.41 本地版。账号、好友与私聊需要连接社区服务器，当前版本不收集登录资料。</p><p>你仍可以导入 GLB、使用创作记忆和整理本地草稿。</p>")
-}
-$("#username").textContent="离线版"
-user.onclick=offlineInfo
+user.onclick=()=>display()
 $("#dismiss").onclick=()=>account.close()
 function routeLogin(){if(location.hash==="#login"){if(!market.open)open.click();user.click()}}
 window.addEventListener("hashchange",routeLogin)
@@ -588,7 +583,7 @@ async function openSocial(){
  avatars.clear()
  await sync().catch(warn)
 }
-$("#imopen").onclick=entry.onclick=()=>{if(!market.open)open.click();offlineInfo()}
+$("#imopen").onclick=entry.onclick=openSocial
 let waiting=false
 async function poll(){
  if(owner&&!waiting&&!posting&&!document.hidden){
@@ -597,6 +592,6 @@ async function poll(){
  }
  clearTimeout(pollTimer);pollTimer=setTimeout(poll,im.open?3000:24000)
 }
-let pollTimer
+let pollTimer=setTimeout(poll,1200)
 
-routeLogin()
+api("me").catch(()=>{}).finally(routeLogin)

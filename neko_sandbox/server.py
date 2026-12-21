@@ -25,6 +25,8 @@ from .vault import Bridge, field
 HERE = Path(__file__).parent
 DEFAULT = default_data_dir()
 LIMIT = 64 * 1024 * 1024
+COMMUNITY_API_BASE = os.environ.get("HELLONEKO_API_BASE", "https://api.helloneko.cn").rstrip("/")
+NEKO_PATH_RE = re.compile(r"^/neko/[a-z]{1,24}$")
 API = {
     "view",
     "context",
@@ -409,10 +411,59 @@ def handler(manager, key):
                 },
             )
 
+        def _proxy_community(self, method):
+            path = urlsplit(self.path).path
+            require(bool(NEKO_PATH_RE.fullmatch(path)), "无效的社区接口路径")
+            if not COMMUNITY_API_BASE:
+                return self._send_json(503, {"error": "社区服务未配置"})
+            import requests
+
+            headers = {
+                "Origin": COMMUNITY_API_BASE,
+                "Referer": COMMUNITY_API_BASE + "/",
+                "Accept": "application/json",
+            }
+            for name in ("Cookie", "Content-Type", "X-CSRFToken"):
+                val = self.headers.get(name)
+                if val:
+                    headers[name] = val
+            body = None
+            if method == "POST":
+                length = int(self.headers.get("Content-Length", "0"))
+                require(0 <= length <= 65536, "请求过大")
+                body = self.rfile.read(length) if length else b""
+            try:
+                resp = requests.request(
+                    method,
+                    COMMUNITY_API_BASE + path,
+                    headers=headers,
+                    data=body,
+                    timeout=15,
+                    allow_redirects=False,
+                )
+            except requests.RequestException:
+                return self._send_json(502, {"error": "无法连接社区服务器，请检查网络连接"})
+            content = resp.content
+            self.send_response(resp.status_code)
+            self.send_header("Content-Type", resp.headers.get("Content-Type", "application/json"))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(content)))
+            raw_headers = getattr(resp.raw, "headers", None)
+            cookies = raw_headers.getlist("Set-Cookie") if hasattr(raw_headers, "getlist") else []
+            if not cookies and "Set-Cookie" in resp.headers:
+                cookies = [resp.headers["Set-Cookie"]]
+            for cookie in cookies:
+                cleaned = re.sub(r";\s*Secure\b", "", cookie, flags=re.IGNORECASE)
+                self.send_header("Set-Cookie", cleaned)
+            self.end_headers()
+            self.wfile.write(content)
+
         def do_GET(self):
             path = urlsplit(self.path).path
             try:
                 self.check()
+                if path.startswith("/neko/"):
+                    return self._proxy_community("GET")
                 if path == "/favicon.ico":
                     return self._send_bytes(204, "image/x-icon", b"")
                 if path in ("/", "/index.html"):
@@ -481,7 +532,9 @@ def handler(manager, key):
         def mutate(self):
             try:
                 self.check(True)
-                path = self.path
+                path = urlsplit(self.path).path
+                if self.command == "POST" and path.startswith("/neko/"):
+                    return self._proxy_community("POST")
                 if self.command == "POST" and path == "/mcp":
                     obj = rpc(manager, self._read_json())
                     if obj is None:
