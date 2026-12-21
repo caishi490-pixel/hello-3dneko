@@ -10,6 +10,28 @@ let state, tab='notes', layer='craft', editing=null, generation=0, stageKey='', 
 const pane=document.createElement('section');
 pane.id='nm';
 document.querySelector('#studio-view .workspace').append(pane);
+
+const memoryWorkspace=pane.parentElement;
+const foldKey='neko.memory.folded';
+const unfold=document.createElement('button');
+unfold.id='nm-unfold';
+unfold.type='button';
+unfold.title='展开创作记忆';
+unfold.setAttribute('aria-label',unfold.title);
+unfold.setAttribute('aria-controls','nm');
+unfold.setAttribute('aria-expanded','false');
+unfold.innerHTML='<span aria-hidden="true">«</span><span>创作记忆</span>';
+pane.after(unfold);
+function setMemoryFold(folded,interactive=false){
+ memoryWorkspace.classList.toggle('nm-folded',folded);
+ if(!interactive)return;
+ try{localStorage.setItem(foldKey,folded?'1':'0')}catch{}
+ (folded?unfold:$('nm-fold'))?.focus({preventScroll:true});
+ requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));
+}
+unfold.onclick=()=>setMemoryFold(false,true);
+pane.addEventListener('click',e=>{if(e.target.closest('#nm-fold'))setMemoryFold(true,true)});
+try{setMemoryFold(localStorage.getItem(foldKey)==='1')}catch{}
 const launch=document.createElement('button');
 launch.id='nm-open';launch.textContent='记忆沙盒';launch.className='btn';
 document.querySelector('.ac-top-actions').prepend(launch);
@@ -48,7 +70,7 @@ function draw(){
  $('nm-to-point').onclick=()=>{toggle(true);tab='point';refresh()};
  const stages=Object.fromEntries(Object.entries(ui.serverState?.stages||{}).map(([id,v])=>[id,id.toUpperCase()+' · '+v.title]));
  stages[p.stage]=p.stage.toUpperCase()+' · '+p.title;
- pane.innerHTML='<header><div class="nm-flex"><strong>创作记忆</strong><span class="nm-led">'+(s.stopped?'已暂停':'本机沙盒')+'</span><i></i>'+btn('refresh','刷新')+btn('hold',s.stopped?'恢复':'暂停')+'</div>'+
+ pane.innerHTML='<header><div class="nm-flex"><button id="nm-fold" type="button" aria-label="折叠创作记忆" aria-expanded="true" aria-controls="nm" title="折叠创作记忆">»</button><strong>创作记忆</strong><span class="nm-led">'+(s.stopped?'已暂停':'本机沙盒')+'</span><i></i>'+btn('refresh','刷新')+btn('hold',s.stopped?'恢复':'暂停')+'</div>'+
  '<div class="nm-flex"><select aria-label="节点" id="nm-stage">'+choose(stages,p.stage)+'</select>'+btn('import','导入 GLB')+'<input hidden id="nm-upload" type="file" accept=".glb"></div>'+
  '<details><summary>'+esc(s.ctx.part)+'　/　'+esc(s.ctx.style)+'　·　切换范围</summary><div class="nm-flex">'+input('part',s.ctx.part)+input('style',s.ctx.style)+btn('context','切换')+'</div><small>部件名相同才可共享。选择最小单元时取其名称。</small></details>'+
  '<div id="nm-status" role="status">'+(s.stopped?'暂停中 · 只读复核':s.active.length+' 条进入任务包 · '+p.tickets.length+' 张工单 · '+esc(p.asset.slice(0,9)))+'</div></header>'+

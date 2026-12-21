@@ -87,7 +87,7 @@ def test(root):
                 check(api("/api/stage/glb/s1") == tuft(0.38), "Studio GLB round trip")
                 check((root / ".gitignore").read_text().strip() == "*", "private workspace ignored")
                 check(
-                    b"v0.4.0" in api("/") and b"nm-brief" in api("/memory.css"),
+                    b"v0.41" in api("/") and b"nm-brief" in api("/memory.css"),
                     "version and panel CSS",
                 )
                 listing = {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}

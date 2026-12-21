@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hello-3dneko"
-version = "0.4.0"
+version = "0.41"
 description = "Agent-driven stylized 3D character production, geometry validation, and closed-loop refinement."
 readme = "README.md"
 requires-python = ">=3.10"

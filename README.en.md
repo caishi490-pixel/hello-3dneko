@@ -1,4 +1,7 @@
-# Hello 3DNeko (`hello-3dneko`) · v0.4.0
+# Hello 3DNeko (`hello-3dneko`) · v0.41
+
+> [HelloNeko V0.41 · Windows x64](https://github.com/caishi490-pixel/hello-3dneko/releases/download/v0.41/HelloNeko-V0.41-Windows-x64.exe) · Portable Windows 10/11 x64 build with local memory, a collapsible sidebar, GLB preview and offline marketplace UI. Online accounts and chat are not connected.
+
 
 <p align="center">
   🌐 <a href="README.md">简体中文</a> ｜ <b>English</b> ｜ <a href="README.ko.md">한국어</a>

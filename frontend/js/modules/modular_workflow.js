@@ -410,7 +410,7 @@ export function initModularWorkflow() {
     $('v3d-glb-file')?.click();
   });
 
-  // Author Easter Egg: click "v0.4.0 · BY GuanXuanCS" 5 times OR type "neko" anywhere outside inputs
+  // Author Easter Egg: click "v0.41 · BY GuanXuanCS" 5 times OR type "neko" anywhere outside inputs
   const spawnStarlightShower = () => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return;
     const layer = document.createElement('div');
@@ -442,7 +442,7 @@ export function initModularWorkflow() {
       modal.className = 'st-egg-backdrop';
       modal.innerHTML = `
         <div class="st-egg-card" role="dialog" aria-modal="true" aria-label="GuanXuanCS Secret Card">
-          <div class="st-egg-badge mono">★ SECRET EDITION · v0.4.0 ★</div>
+          <div class="st-egg-badge mono">★ SECRET EDITION · v0.41 ★</div>
           <h3 class="st-egg-title">Hello 3DNeko Studio · BY GuanXuanCS</h3>
           <p class="st-egg-quote">
             「每一条干净的四边面布线、每一束老式小面包的高斯星尘，都藏着一只认真守在工作台旁的星光小猫。<br/>

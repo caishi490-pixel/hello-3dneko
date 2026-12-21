@@ -1,6 +1,6 @@
 # HelloNeko · Studio 记忆沙盒
 
-这是独立运行的 Hello 3DNeko Studio 0.4.0 记忆版。基线 [8bda671](https://github.com/caishi490-pixel/hello-3dneko/commit/8bda671b141ffcf07c90c2162d3b8e9827fe661e)。新增逻辑在 neko_sandbox，未改原版 Studio 的数据格式。上游许可、署名和资源说明随包保留。演示 GLB 由 sample.py 本地计算，没有附带私人角色。
+这是独立运行的 Hello 3DNeko Studio 0.41 记忆版。基线 [8bda671](https://github.com/caishi490-pixel/hello-3dneko/commit/8bda671b141ffcf07c90c2162d3b8e9827fe661e)。新增逻辑在 neko_sandbox，未改原版 Studio 的数据格式。上游许可、署名和资源说明随包保留。演示 GLB 由 sample.py 本地计算，没有附带私人角色。
 
 ## 开始工作
 
