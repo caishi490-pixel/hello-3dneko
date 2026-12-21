@@ -63,8 +63,8 @@ function draw(){
  const s=state, p=s.source;
  brief.innerHTML='<small>HELLO NEKO　/　LOCAL</small><h2>记忆沙盒</h2><p>模型和记录都留在这台电脑。仅开放本地试做与任务交接。</p>'+
  '<div id="nm-counts">'+Object.entries(labels).map(([key,name])=>'<button data-key="'+key+'">'+name+' <b>'+s.active.filter(r=>r.layer===key).length+'</b></button>').join('')+'</div>'+
- '<h4>当前进度</h4><p>'+esc(s.resume?s.resume.state.cursor:'还没有保存续接点')+'</p>'+
- (s.resume?'<p>下一步　'+esc(s.resume.state.next)+'</p>':'')+
+ '<h4>当前进度</h4><p>'+esc(s.resume?.state.cursor??(s.resume?'没有完好的续接点，请检查备份':'还没有保存续接点'))+'</p>'+
+ (s.resume?.checkpoint?'<p>下一步　'+esc(s.resume.state.next)+'</p>':'')+
  '<button id="nm-to-point">查看续接点</button><h4>第一次试做</h4><p>01　填入试做参数，保存记忆。<br>02　点击工艺记录上的「试做」。<br>03　切换原样与新节点，对照发梢。</p>';
  brief.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>{toggle(true);reset();layer=b.dataset.key;tab='notes';refresh()});
  $('nm-to-point').onclick=()=>{toggle(true);tab='point';refresh()};
@@ -81,10 +81,17 @@ function draw(){
  $('nm-upload').onchange=e=>load(e.target.files[0]);
  const main=$('nm-main');
  if(tab==='notes')notes(main);
- if(tab==='inbox')main.innerHTML='<h3>Agent 建议</h3><p>建议不会直接写入。检查内容和适用范围后再保存。</p>'+s.inbox.map(a=>'<article>'+esc(labels[a.layer]+' · '+a.feature)+'<p>'+esc(a.body)+'</p>'+btn('accept:'+a.id,'审阅')+btn('reject:'+a.id,'拒绝')+'</article>').join('')+
+ if(tab==='inbox')main.innerHTML='<h3>Agent 建议</h3><p>建议不会直接写入。检查内容和适用范围后再保存。</p>'+s.inbox.map(proposalCard).join('')+
  '<h3>来自 Studio 的工单</h3>'+s.source.tickets.map(t=>'<article>'+esc(t.part+' · '+t.status)+'<p>'+esc(t.note)+'</p>'+btn('ticket:'+t.id,'整理为返工记忆')+'</article>').join('')+'<textarea id="nm-issue" placeholder="在当前节点创建一张真实工单"></textarea>'+btn('issue','新建工单','prime');
  if(tab==='point')points(main);
  if(tab==='pack')main.innerHTML='<h3>给下个 Agent 的参考</h3><p>只带入当前有效且未忽略的条目。任务包在本机生成，未向任何服务发送。</p>'+s.active.map(x=>'<article>'+esc(labels[x.layer]+' / '+x.feature)+'<p>'+esc(x.body)+'</p></article>').join('')+btn('pack','生成任务包','prime')+'<div id="nm-packet"></div>';
+}
+function proposalCard(a){
+ const origin=a.context?esc(a.context.style+' · '+ranges[a.scope]):'缺少原始范围';
+ const review=a.version===state.version?btn('accept:'+a.id,'审阅'):
+   '<small>'+(a.version?'请返回原场景和风格，或重新提案。':'旧提案需重新提交。')+'</small>';
+ return '<article>'+esc(labels[a.layer]+' · '+a.feature)+'<p>'+esc(a.body)+'</p><p>'+origin+'</p>'+
+   review+btn('reject:'+a.id,'拒绝')+'</article>';
 }
 function notes(main){
  const e=editing||{},[feature,placeholder]=defaults[layer];
@@ -93,9 +100,10 @@ function notes(main){
  '<div class="nm-flex">'+input('feature',e.feature||feature,'记忆主题')+'<select id="nm-scope" aria-label="适用范围">'+choose(ranges,e.scope||'unit')+'</select></div>'+
  '<textarea id="nm-body" maxlength="1000" placeholder="'+esc(placeholder)+'">'+esc(e.body||'')+'</textarea>'+
  (ticket?'<small>关联工单 '+esc(ticket)+'</small>':'')+
- '<div class="nm-flex">'+btn('write',proposal?'确认采纳':e.seq?'保存新版本':'保存记忆','prime')+btn('clear','清空')+(layer==='craft'?btn('example','填入试做参数'):'')+'</div>'+
+ '<div class="nm-flex">'+btn('write',proposal?'确认采纳':e.seq?'保存新版本':'保存记忆','prime')+btn('clear','清空')+(layer==='craft'&&!proposal?btn('example','填入试做参数'):'')+'</div>'+
  (layer==='craft'?'<p>先保存「分叉起点」20%–89%，再点记录上的「试做」，在独立节点生成对照发束。</p>':'')+
  '<h3>'+labels[layer]+'记录</h3>'+input('filter','','按主题或内容查找')+'<div id="nm-list"></div>';
+ $('nm-scope').disabled=!!proposal;
  $('nm-filter').oninput=()=>records(txt('filter'));records('');
 }
 function records(q){
@@ -108,10 +116,11 @@ function records(q){
 }
 function points(main){
  const s=state,r=s.resume,d=r?.state||{};
- const holds={user_stop:'用户暂停',reconcile_effects:'先核账',damaged_tip:'发现损坏，已回到父节点',memory_changed:'记忆已变化，请复核'};
+ const holds={user_stop:'用户暂停',reconcile_effects:'先核账',damaged_tip:'发现损坏，已回到较早的续接点',
+   no_intact_checkpoint:'没有完好的续接点，请检查备份或保存新进度',context_changed:'范围已变化，请复核',memory_changed:'记忆已变化，请复核'};
  main.innerHTML='<h3>工作分支 · '+(s.run.includes('.')?esc(s.run.split('.')[1]):'主线')+'</h3>'+
  (s.branches.length>1?'<select id="nm-branch">'+choose(Object.fromEntries(s.branches.map(b=>[b.run,(b.run.split('.')[1]||'主线')+' / #'+b.tip])),s.run)+'</select>'+btn('branch','切换分支'):'')+
- '<p>'+(r?'当前 #'+r.checkpoint+' · '+(r.holds.map(h=>holds[h]).join('，')||'仅恢复上下文，不重放工具'):'保存目标和下一步，重启后从这里接手。')+'</p>'+
+ '<p>'+(r?(r.checkpoint?'当前 #'+r.checkpoint+' · ':'')+(r.holds.map(h=>holds[h]).join('，')||'仅恢复上下文，不重放工具'):'保存目标和下一步，重启后从这里接手。')+'</p>'+
  '目标'+input('goal',d.goal,'例如 检查发梢轮廓')+'做到哪里'+input('cursor',d.cursor,'例如 右侧视图已检查')+'下一步'+input('next',d.next,'例如 检查正面')+btn('pin','保存续接点','prime')+
  '<h3>历史续接点</h3>'+s.points.map(c=>'<article>#'+c.checkpoint+' · '+esc(new Date(c.recorded).toLocaleString())+' '+btn('fork:'+c.checkpoint,'从此分叉')+'</article>').join('');
 }

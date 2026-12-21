@@ -73,8 +73,8 @@ class Vault:
         data = encode(obj)
         digest = sha(data)
         dest = self.objects / digest
-        if dest.exists():
-            self.fetch(digest)
+        # Only identical content can repair a corrupt object at this digest.
+        if dest.is_file() and dest.read_bytes() == data:
             return digest
         with tempfile.NamedTemporaryFile(dir=self.objects, delete=False) as f:
             f.write(data)
@@ -220,10 +220,11 @@ class Vault:
             )
         ]
 
-    def _collect(self, queries):
-        return [r for q in queries for r in self._recall(**q)]
+    def _collect(self, queries, excluded=()):
+        # Apply branch exclusions after each layer's limit, just like the task pack.
+        return [r for q in queries for r in self._recall(**q) if r["seq"] not in excluded]
 
-    def checkpoint(self, run, parent, state, queries):
+    def checkpoint(self, run, parent, state, queries, excluded=()):
         """Persist a cursor and selectors, not a copy of recalled preference text."""
         require(set(state) == {"goal", "cursor", "artifact", "next"}, "state fields")
         require(all(isinstance(x, str) and x for x in state.values()), "state")
@@ -232,7 +233,7 @@ class Vault:
         with self.tx():
             tip = self.scalar("SELECT tip FROM branch WHERE run=?", (run,))
             require(tip == parent, "stale branch")
-            ids = {r["seq"] for r in self._collect(queries)}
+            ids = {r["seq"] for r in self._collect(queries, excluded)}
             cp = self.db.execute(
                 "INSERT INTO snapshot(run,parent,watermark,state_hash) VALUES(?,?,?,?)",
                 (run, parent, self.seen, digest),
@@ -275,7 +276,7 @@ class Vault:
                 self.db.execute("INSERT INTO effect VALUES(?,?,?)", (action, digest, status))
             return True
 
-    def resume(self, run):
+    def resume(self, run, queries=None, excluded=()):
         with self.tx(False):
             tip = self.scalar("SELECT tip FROM branch WHERE run=?", (run,))
             require(tip, "unknown branch")
@@ -289,17 +290,31 @@ class Vault:
                     break
                 except (OSError, ValueError):
                     cp = snap["parent"]
-            require(cp, "no intact checkpoint")
-            old = {r[0] for r in self.db.execute("SELECT seq FROM pin WHERE checkpoint=?", (cp,))}
-            active = self._collect(obj["queries"])
-            now = {r["seq"] for r in active}
             holds = []
             if self.scalar("SELECT stopped FROM hold"):
                 holds.append("user_stop")
             if self.scalar("SELECT count(*) FROM effect WHERE status IN ('pending','unknown')"):
                 holds.append("reconcile_effects")
+            if not cp:
+                # Keep the real tip for optimistic writes and leave the history intact.
+                return {
+                    "checkpoint": None,
+                    "tip": tip,
+                    "state": {},
+                    "active": [],
+                    "retired": [],
+                    "new": [],
+                    "holds": holds + ["no_intact_checkpoint"],
+                    "mode": "review",
+                    "auto_execute": False,
+                }
+            old = {r[0] for r in self.db.execute("SELECT seq FROM pin WHERE checkpoint=?", (cp,))}
+            active = self._collect(obj["queries"] if queries is None else queries, excluded)
+            now = {r["seq"] for r in active}
             if cp != tip:
                 holds.append("damaged_tip")
+            if queries is not None and queries != obj["queries"]:
+                holds.append("context_changed")
             if now != old:
                 holds.append("memory_changed")
             return {

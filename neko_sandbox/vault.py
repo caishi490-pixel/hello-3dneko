@@ -105,6 +105,9 @@ class Library(Vault):
                     "feature": feature,
                     "body": body,
                     "ticket": ticket,
+                    "version": version,
+                    "context": ctx,
+                    "target": targets[scope],
                 }
                 self.db.execute(
                     "INSERT INTO inbox VALUES(?,?,?)", (ident, unit, encode(item).decode())
@@ -115,7 +118,17 @@ class Library(Vault):
                     "SELECT data FROM inbox WHERE id=? AND ctx=?", (data["proposal"], unit)
                 )
                 require(row, "提案已失效")
-                evidence["proposal"] = json.loads(row)
+                proposal = json.loads(row)
+                # The review request can carry a fresh version after a style switch.
+                require(
+                    proposal.get("version") == version,
+                    "提案上下文已改变，请返回原场景或重新提案",
+                )
+                require(
+                    proposal["scope"] == scope and proposal.get("target") == targets[scope],
+                    "请在提案原范围内采纳",
+                )
+                evidence["proposal"] = proposal
             if data.get("restored"):
                 restored = data["restored"]
                 require(
@@ -188,7 +201,10 @@ class Library(Vault):
                 "artifact": asset,
                 "next": field(data, "next", 240),
             }
-            tip = self.checkpoint(run, tip, state, [query(l) for l in LAYERS])
+            tip = self.checkpoint(
+                run, tip, state, [query(layer) for layer in LAYERS],
+                self.setting("excluded/" + run, []),
+            )
         if op == "branch":
             run = field(data, "run")
             tip = self.scalar("SELECT tip FROM branch WHERE run=?", (run,))
@@ -266,7 +282,7 @@ class Library(Vault):
             if learning
             else []
         )
-        resume = self.resume(run) if tip else None
+        resume = self.resume(run, [query(layer) for layer in LAYERS], exclude) if tip else None
         if resume:
             resume.pop("active")
         return {
