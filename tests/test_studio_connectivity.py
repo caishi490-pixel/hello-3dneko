@@ -68,7 +68,7 @@ class StudioConnectivityTests(unittest.TestCase):
                     self.wfile.write(raw)
                     return
 
-                if self.path.startswith("/openapi/v2/text-to-3d"):
+                if self.path.startswith("/openapi/v2/tasks?"):
                     if auth == "Bearer msy_valid_key":
                         payload = []
                         self.send_response(HTTPStatus.OK)
