@@ -60,6 +60,7 @@ class _MockVendorServer:
                         "path": self.path,
                         "action": self.headers.get("X-TC-Action", ""),
                         "auth": self.headers.get("Authorization", ""),
+                        "user_agent": self.headers.get("User-Agent", ""),
                         "content_type": self.headers.get("Content-Type", ""),
                         "body_len": len(raw),
                         "raw": raw,
@@ -109,11 +110,20 @@ class _MockVendorServer:
                     return
 
                 # 3. Meshy OpenAPI v2
-                if self.path.endswith("/openapi/v2/multi-image-to-3d"):
-                    self._send_json({"result": "meshy_mv_55"})
-                    return
-                if self.path.endswith("/openapi/v2/text-to-3d"):
-                    self._send_json({"result": "meshy_txt_66"})
+                meshy_ids = {
+                    "/openapi/v2/multi-image-to-3d": "meshy_mv_55",
+                    "/openapi/v2/image-to-3d": "meshy_img_44",
+                    "/openapi/v2/text-to-3d": "meshy_txt_66",
+                }
+                if self.path in meshy_ids:
+                    body = json.loads(raw.decode("utf-8"))
+                    if body.get("should_texture", True) and not body.get("texture_model"):
+                        self._send_json({"message": "texture_model is required"}, status=400)
+                        return
+                    self._send_json(
+                        {"id": meshy_ids[self.path], "status": "PENDING", "progress": 0, "output": None},
+                        status=202,
+                    )
                     return
 
                 self._send_json({"error": "not found"}, status=404)
@@ -124,6 +134,7 @@ class _MockVendorServer:
                         "method": "GET",
                         "path": self.path,
                         "auth": self.headers.get("Authorization", ""),
+                        "user_agent": self.headers.get("User-Agent", ""),
                     }
                 )
                 base = f"http://127.0.0.1:{self.server.server_port}"
@@ -148,13 +159,30 @@ class _MockVendorServer:
                         }
                     )
                     return
-                if "/openapi/v2/multi-image-to-3d/meshy_mv_55" in self.path:
+                if self.path == "/openapi/v2/tasks/meshy_mv_55":
                     self._send_json(
                         {
                             "id": "meshy_mv_55",
                             "status": "SUCCEEDED",
                             "progress": 100,
-                            "model_urls": {"glb": f"{base}/assets/meshy_out.glb"},
+                            "task_error": None,
+                            "output": {"model_urls": {"glb": f"{base}/assets/meshy_out.glb"}},
+                        }
+                    )
+                    return
+                if self.path == "/openapi/v2/tasks/meshy_img_44":
+                    self._send_json(
+                        {"id": "meshy_img_44", "status": "IN_PROGRESS", "progress": 40, "task_error": None, "output": None}
+                    )
+                    return
+                if self.path == "/openapi/v2/tasks/meshy_txt_66":
+                    self._send_json(
+                        {
+                            "id": "meshy_txt_66",
+                            "status": "FAILED",
+                            "progress": 0,
+                            "task_error": {"message": "generation failed"},
+                            "output": None,
                         }
                     )
                     return
@@ -304,6 +332,27 @@ class MultiVendorModelingTests(unittest.TestCase):
                     # Text-only fallback
                     txt_sub = prov.submit(ModelingRequest(provider="meshy", prompt="wooden shield"))
                     self.assertEqual(txt_sub["external_id"], "text-to-3d:meshy_txt_66")
+                    self.assertEqual(prov.poll(txt_sub["external_id"], req)["status"], "failed")
+
+                    img_sub = prov.submit(ModelingRequest(provider="meshy", images=imgs[:1]))
+                    self.assertEqual(img_sub["external_id"], "image-to-3d:meshy_img_44")
+                    running = prov.poll(img_sub["external_id"], req)
+                    self.assertEqual((running["status"], running["percent"]), ("running", 40))
+
+                    # Every Meshy API request names the app in its User-Agent.
+                    api_calls = [r for r in srv.requests_seen if str(r["path"]).startswith("/openapi/")]
+                    self.assertEqual({r["method"] for r in api_calls}, {"GET", "POST"})
+                    self.assertEqual({r["user_agent"] for r in api_calls}, {"hello-3dneko"})
+
+                    # Every route asks for a textured PBR model in one request.
+                    posts = [r for r in srv.requests_seen if r["method"] == "POST"]
+                    self.assertEqual(len(posts), 3)
+                    for post in posts:
+                        payload = json.loads(post["raw"].decode("utf-8"))
+                        self.assertTrue(payload["should_texture"])
+                        self.assertEqual(payload["texture_model"], "meshy-7")
+                        self.assertTrue(payload["enable_pbr"])
+                        self.assertNotIn("mode", payload)
         finally:
             srv.close()
 

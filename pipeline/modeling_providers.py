@@ -931,6 +931,10 @@ class MeshyProvider:
     def _api_key(self) -> str:
         return os.environ.get("MESHY_API_KEY", "").strip()
 
+    def _headers(self, token: str) -> dict[str, str]:
+        # The User-Agent names this app to Meshy instead of urllib's default.
+        return {"Authorization": f"Bearer {token}", "User-Agent": "hello-3dneko"}
+
     def _base_url(self, req: ModelingRequest | None = None) -> str:
         return (
             (req.submit_url.strip() if req else "")
@@ -960,7 +964,7 @@ class MeshyProvider:
         }
 
     def verify_connection(self, timeout: float = 10.0) -> dict[str, Any]:
-        """Real, non-billable Meshy key verification via GET /openapi/v2/text-to-3d?page_num=1&page_size=1."""
+        """Real, non-billable Meshy key verification via GET /openapi/v2/tasks?page_num=1&page_size=1."""
         t0 = time.perf_counter()
         token = self._api_key()
         base = self._base_url()
@@ -974,8 +978,8 @@ class MeshyProvider:
                 "endpoint": base,
                 "message": "尚未配置 MESHY_API_KEY。",
             }
-        url = f"{base}/openapi/v2/text-to-3d?page_num=1&page_size=1"
-        req = urllib.request.Request(url, method="GET", headers={"Authorization": f"Bearer {token}"})
+        url = f"{base}/openapi/v2/tasks?page_num=1&page_size=1"
+        req = urllib.request.Request(url, method="GET", headers=self._headers(token))
         try:
             with urllib.request.urlopen(req, timeout=max(2.0, float(timeout))) as resp:
                 code = getattr(resp, "status", 200)
@@ -1040,6 +1044,7 @@ class MeshyProvider:
                 "image_urls": uris,
                 "ai_model": ai_model,
                 "should_texture": True,
+                "texture_model": "meshy-7",
                 "enable_pbr": True,
             }
         elif len(req.images) == 1:
@@ -1049,14 +1054,17 @@ class MeshyProvider:
                 "image_url": f"data:{mime};base64,{b64}",
                 "ai_model": ai_model,
                 "should_texture": True,
+                "texture_model": "meshy-7",
                 "enable_pbr": True,
             }
         elif req.prompt.strip():
             route = "text-to-3d"
             payload = {
-                "mode": "preview",
                 "prompt": req.prompt.strip(),
                 "ai_model": ai_model,
+                "should_texture": True,
+                "texture_model": "meshy-7",
+                "enable_pbr": True,
             }
         else:
             raise ValueError("Meshy requires at least one image or a text prompt")
@@ -1068,7 +1076,7 @@ class MeshyProvider:
             f"{base}/openapi/v2/{route}",
             data=json.dumps(payload).encode("utf-8"),
             method="POST",
-            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+            headers={**self._headers(token), "Content-Type": "application/json"},
         )
         try:
             with urllib.request.urlopen(http_req, timeout=60) as resp:
@@ -1092,11 +1100,11 @@ class MeshyProvider:
         if not token:
             raise PaidCallGuardError("Missing Meshy API key. Set MESHY_API_KEY.")
         base = self._base_url(req)
-        route, raw_id = self._split_route_id(external_id)
+        _, raw_id = self._split_route_id(external_id)
         http_req = urllib.request.Request(
-            f"{base}/openapi/v2/{route}/{urllib.parse.quote(raw_id, safe='')}",
+            f"{base}/openapi/v2/tasks/{urllib.parse.quote(raw_id, safe='')}",
             method="GET",
-            headers={"Authorization": f"Bearer {token}"},
+            headers=self._headers(token),
         )
         try:
             with urllib.request.urlopen(http_req, timeout=30) as resp:
@@ -1108,7 +1116,7 @@ class MeshyProvider:
         pct = data.get("progress")
         pct_val = int(pct) if isinstance(pct, (int, float)) and 0 <= pct <= 100 else 50
         if raw_status == "SUCCEEDED":
-            model_urls = data.get("model_urls") or {}
+            model_urls = (data.get("output") or {}).get("model_urls") or {}
             dl_url = str(model_urls.get("glb") or model_urls.get("fbx") or "")
             return {
                 "status": "completed",
@@ -1127,7 +1135,7 @@ class MeshyProvider:
         polled = self.poll(external_id, req)
         dl_url = str(polled.get("download_url") or "").strip()
         if not dl_url:
-            raise PaidCallGuardError("Meshy task response did not include model_urls.glb")
+            raise PaidCallGuardError("Meshy task response did not include output.model_urls.glb")
         _, raw_id = self._split_route_id(external_id)
         dst = Path(out_dir) / f"meshy_{raw_id}.glb"
         rec = _download_binary_asset(dl_url, dst, timeout=120)
