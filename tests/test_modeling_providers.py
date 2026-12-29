@@ -60,6 +60,7 @@ class _MockVendorServer:
                         "path": self.path,
                         "action": self.headers.get("X-TC-Action", ""),
                         "auth": self.headers.get("Authorization", ""),
+                        "user_agent": self.headers.get("User-Agent", ""),
                         "content_type": self.headers.get("Content-Type", ""),
                         "body_len": len(raw),
                         "raw": raw,
@@ -133,6 +134,7 @@ class _MockVendorServer:
                         "method": "GET",
                         "path": self.path,
                         "auth": self.headers.get("Authorization", ""),
+                        "user_agent": self.headers.get("User-Agent", ""),
                     }
                 )
                 base = f"http://127.0.0.1:{self.server.server_port}"
@@ -336,6 +338,11 @@ class MultiVendorModelingTests(unittest.TestCase):
                     self.assertEqual(img_sub["external_id"], "image-to-3d:meshy_img_44")
                     running = prov.poll(img_sub["external_id"], req)
                     self.assertEqual((running["status"], running["percent"]), ("running", 40))
+
+                    # Every Meshy API request names the app in its User-Agent.
+                    api_calls = [r for r in srv.requests_seen if str(r["path"]).startswith("/openapi/")]
+                    self.assertEqual({r["method"] for r in api_calls}, {"GET", "POST"})
+                    self.assertEqual({r["user_agent"] for r in api_calls}, {"hello-3dneko"})
 
                     # Every route asks for a textured PBR model in one request.
                     posts = [r for r in srv.requests_seen if r["method"] == "POST"]

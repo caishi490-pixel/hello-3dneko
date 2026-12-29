@@ -931,6 +931,10 @@ class MeshyProvider:
     def _api_key(self) -> str:
         return os.environ.get("MESHY_API_KEY", "").strip()
 
+    def _headers(self, token: str) -> dict[str, str]:
+        # The User-Agent names this app to Meshy instead of urllib's default.
+        return {"Authorization": f"Bearer {token}", "User-Agent": "hello-3dneko"}
+
     def _base_url(self, req: ModelingRequest | None = None) -> str:
         return (
             (req.submit_url.strip() if req else "")
@@ -975,7 +979,7 @@ class MeshyProvider:
                 "message": "尚未配置 MESHY_API_KEY。",
             }
         url = f"{base}/openapi/v2/tasks?page_num=1&page_size=1"
-        req = urllib.request.Request(url, method="GET", headers={"Authorization": f"Bearer {token}"})
+        req = urllib.request.Request(url, method="GET", headers=self._headers(token))
         try:
             with urllib.request.urlopen(req, timeout=max(2.0, float(timeout))) as resp:
                 code = getattr(resp, "status", 200)
@@ -1072,7 +1076,7 @@ class MeshyProvider:
             f"{base}/openapi/v2/{route}",
             data=json.dumps(payload).encode("utf-8"),
             method="POST",
-            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+            headers={**self._headers(token), "Content-Type": "application/json"},
         )
         try:
             with urllib.request.urlopen(http_req, timeout=60) as resp:
@@ -1100,7 +1104,7 @@ class MeshyProvider:
         http_req = urllib.request.Request(
             f"{base}/openapi/v2/tasks/{urllib.parse.quote(raw_id, safe='')}",
             method="GET",
-            headers={"Authorization": f"Bearer {token}"},
+            headers=self._headers(token),
         )
         try:
             with urllib.request.urlopen(http_req, timeout=30) as resp:
